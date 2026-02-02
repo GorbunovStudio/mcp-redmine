@@ -122,6 +122,18 @@ Add to your `claude_desktop_config.json`:
 > **Security Note**: The `REDMINE_ALLOWED_DIRECTORIES` setting protects against path traversal attacks. Paths containing `../` are resolved before validation, ensuring files can only be accessed within the allowed directories.
 
 
+### SSE transport security (Host/Origin validation)
+
+When using SSE transport, the MCP library can validate `Host` and `Origin` headers to protect against DNS rebinding attacks.
+If you expose the server on your LAN or behind a reverse proxy, you may need to explicitly allow your host/port.
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `MCP_ENABLE_DNS_REBINDING_PROTECTION` | No | (auto) | Set to `1` to enable or `0` to disable MCP DNS rebinding protection. If unset, MCP defaults apply |
+| `MCP_ALLOWED_HOSTS` | No | (auto) | Comma-separated allowlist for the `Host` header (e.g., `localhost:*,127.0.0.1:*,192.168.1.10:*`) |
+| `MCP_ALLOWED_ORIGINS` | No | (auto) | Comma-separated allowlist for the `Origin` header (e.g., `http://localhost:*,http://192.168.1.10:*`) |
+
+
 ## Getting Your Redmine API Key
 
 1. Log in to your Redmine instance
