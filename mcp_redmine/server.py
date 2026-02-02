@@ -183,13 +183,47 @@ Args:
     method: HTTP method to use (default: 'get')
     data: Dictionary for request body (for POST/PUT)
     params: Dictionary for query parameters
+    data_json: JSON-encoded string for request body (alternative to 'data')
+    params_json: JSON-encoded string for query parameters (alternative to 'params')
 
 Returns:
     str: YAML string containing response status code, body and error message
 
 {}""".format(REDMINE_REQUEST_INSTRUCTIONS).strip())
-    
-def redmine_request(path: str, method: str = 'get', data: dict = None, params: dict = None) -> str:
+def redmine_request(
+    path: str,
+    method: str = 'get',
+    data: dict = None,
+    params: dict = None,
+    data_json: str = None,
+    params_json: str = None,
+) -> str:
+    if data is None and data_json:
+        try:
+            parsed = json.loads(data_json)
+        except Exception as e:
+            return wrap_insecure_content(
+                format_response({"status_code": 0, "body": None, "error": f"Invalid data_json: {e.__class__.__name__}: {e}"})
+            )
+        if parsed is not None and not isinstance(parsed, dict):
+            return wrap_insecure_content(
+                format_response({"status_code": 0, "body": None, "error": "Invalid data_json: must decode to an object/dict"})
+            )
+        data = parsed
+
+    if params is None and params_json:
+        try:
+            parsed = json.loads(params_json)
+        except Exception as e:
+            return wrap_insecure_content(
+                format_response({"status_code": 0, "body": None, "error": f"Invalid params_json: {e.__class__.__name__}: {e}"})
+            )
+        if parsed is not None and not isinstance(parsed, dict):
+            return wrap_insecure_content(
+                format_response({"status_code": 0, "body": None, "error": "Invalid params_json: must decode to an object/dict"})
+            )
+        params = parsed
+
     return wrap_insecure_content(format_response(request(path, method=method, data=data, params=params)))
 
 @mcp.tool()
