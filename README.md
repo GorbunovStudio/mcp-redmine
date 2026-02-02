@@ -165,6 +165,8 @@ Add to your `claude_desktop_config.json`:
     - `method` (string, optional): HTTP method to use (default: 'get')
     - `data` (object, optional): Dictionary for request body (for POST/PUT)
     - `params` (object, optional): Dictionary for query parameters
+    - `data_json` (string, optional): JSON-encoded request body (alternative to `data` for clients that only support string args)
+    - `params_json` (string, optional): JSON-encoded query params (alternative to `params` for clients that only support string args)
   - Returns YAML string containing response status code, body and error message:
   ```yaml
   status_code: 200
