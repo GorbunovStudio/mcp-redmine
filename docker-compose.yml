@@ -1,0 +1,21 @@
+services:
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["uv", "run", "--directory", "/app", "-m", "mcp_redmine.server", "--transport", "sse"]
+    restart: unless-stopped
+    ports:
+      - "$HOST_PORT:8000"
+    volumes:
+      - ./INSTRUCTIONS.md:/app/INSTRUCTIONS.md
+      - ./uploads:/app/uploads
+    environment:
+      - REDMINE_URL
+      - REDMINE_API_KEY
+      - REDMINE_ALLOWED_DIRECTORIES=/app/uploads
+      - REDMINE_REQUEST_INSTRUCTIONS=/app/INSTRUCTIONS.md
+      - MCP_ALLOWED_HOSTS
+      - REDMINE_RESPONSE_FORMAT="json"
+
+
