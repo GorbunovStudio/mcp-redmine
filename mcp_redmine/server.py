@@ -3,6 +3,7 @@ from urllib.parse import urljoin
 
 import httpx
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.server.fastmcp.utilities.logging import get_logger
 
 ### Constants ###
@@ -18,6 +19,52 @@ with open(current_dir / 'redmine_openapi.yml') as f:
 REDMINE_URL = os.environ['REDMINE_URL'].rstrip('/') + '/'  # Normalize to always end with /
 REDMINE_API_KEY = os.environ['REDMINE_API_KEY']
 REDMINE_RESPONSE_FORMAT = os.environ.get('REDMINE_RESPONSE_FORMAT', 'yaml').lower()
+
+
+def _parse_csv_env(name: str) -> list[str]:
+    value = os.environ.get(name, "")
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _derive_allowed_origins_from_hosts(allowed_hosts: list[str]) -> list[str]:
+    origins: list[str] = []
+    for host in allowed_hosts:
+        origins.append(f"http://{host}")
+        origins.append(f"https://{host}")
+    return origins
+
+
+def _build_transport_security_from_env() -> TransportSecuritySettings | None:
+    """Build MCP transport security settings from environment variables.
+
+    Env vars:
+      - MCP_ENABLE_DNS_REBINDING_PROTECTION: '1' or '0'
+      - MCP_ALLOWED_HOSTS: comma-separated Host header allowlist (e.g. 'localhost:*,127.0.0.1:*,192.168.12.50:*')
+      - MCP_ALLOWED_ORIGINS: comma-separated Origin header allowlist (e.g. 'http://localhost:*,http://192.168.12.50:*')
+    """
+
+    enable_raw = os.environ.get("MCP_ENABLE_DNS_REBINDING_PROTECTION")
+    allowed_hosts = _parse_csv_env("MCP_ALLOWED_HOSTS")
+    allowed_origins = _parse_csv_env("MCP_ALLOWED_ORIGINS")
+
+    # If nothing is configured, let FastMCP defaults apply.
+    if enable_raw is None and not allowed_hosts and not allowed_origins:
+        return None
+
+    enable = enable_raw != "0" if enable_raw is not None else True
+
+    # If enabled but no allowlist provided, use the same localhost defaults as FastMCP.
+    if enable and not allowed_hosts:
+        allowed_hosts = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+
+    if enable and not allowed_origins:
+        allowed_origins = _derive_allowed_origins_from_hosts(allowed_hosts)
+
+    return TransportSecuritySettings(
+        enable_dns_rebinding_protection=enable,
+        allowed_hosts=allowed_hosts,
+        allowed_origins=allowed_origins,
+    )
 
 # Custom headers (format: "Header1: Value1, Header2: Value2")
 REDMINE_HEADERS = {}
@@ -125,7 +172,7 @@ def validate_path(file_path: str, must_exist: bool = True) -> tuple[str | None, 
 
 
 # Tools
-mcp = FastMCP("Redmine MCP server")
+mcp = FastMCP("Redmine MCP server", transport_security=_build_transport_security_from_env())
 get_logger(__name__).info(f"Starting MCP Redmine version {VERSION}")
 
 @mcp.tool(description="""
